@@ -1,3 +1,4 @@
+import 'dart:developer';
 import 'dart:io';
 
 import 'package:coba_tf/responses/find_face_response.dart';
@@ -16,18 +17,21 @@ class Repository {
 
   Future<FindFaceResponse?> findFace(List<double> embeddedImage) async {
     try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/find_face_voyager'),
-        body: {
-          'embedding_image': embeddedImage.toString(),
-        },
-      );
+      // final response = await http.post(
+      //   Uri.parse('$baseUrl/find_face_voyager'),
+      //   body: {
+      //     'embedding_image': embeddedImage.toString(),
+      //   },
+      // );
 
-      if (response.statusCode == 200) {
-        return findFaceResponseFromJson(response.body);
-      } else {
-        return null;
-      }
+      // if (response.statusCode == 200) {
+      //   return findFaceResponseFromJson(response.body);
+      // } else {
+      //   return null;
+      // }
+
+      log('embeddedImage $embeddedImage');
+      return null;
     } catch (e) {
       return null;
     }
