@@ -1,11 +1,13 @@
+import 'dart:developer';
 import 'dart:io';
 
 import 'package:coba_tf/face_detector_service.dart';
-import 'package:coba_tf/repository.dart';
+// import 'package:coba_tf/repository.dart';
 import 'package:coba_tf/responses/find_face_response.dart';
 import 'package:coba_tf/test/check_similarty.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
+import 'package:image_gallery_saver/image_gallery_saver.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:tflite_flutter/tflite_flutter.dart' as tfl;
 import 'package:image/image.dart' as img;
@@ -50,16 +52,16 @@ class _MyHomePageState extends State<MyHomePage> with TickerProviderStateMixin {
 
   // Slot 1
   File? _image;
-  File? _croppedFace;          // hasil crop wajah dari slot 1, dipakai untuk predict
+  File? _croppedFace; // hasil crop wajah dari slot 1, dipakai untuk predict
   List<double> embeddedImage = [];
 
   // Slot 2
   File? _image2;
-  File? _croppedFace2;         // hasil crop wajah dari slot 2, dipakai untuk predict
+  File? _croppedFace2; // hasil crop wajah dari slot 2, dipakai untuk predict
   List<double> embeddedImage2 = [];
 
   final FaceDetectorService _faceDetectorService = FaceDetectorService();
-  final Repository _repository = Repository();
+  // final Repository _repository = Repository();
 
   bool _isProcessing = false;
   FindFaceResponse? faceData;
@@ -101,7 +103,11 @@ class _MyHomePageState extends State<MyHomePage> with TickerProviderStateMixin {
 
   Future<void> initializeInterpreter() async {
     _interpreterFaceNet512 = await tfl.Interpreter.fromAsset(
-        'assets/tf_models/converted_model.tflite');
+      // 'assets/tf_models/converted_model.tflite'
+      // 'assets/tf_models/mobile_face_net.tflite'
+      // 'assets/tf_models/MobileNet-v3-Large.tflite',
+      'assets/tf_models/output_model.tflite',
+    );
   }
 
   // Predict untuk slot tertentu (isFirst = true → slot 1, false → slot 2)
@@ -130,7 +136,7 @@ class _MyHomePageState extends State<MyHomePage> with TickerProviderStateMixin {
     // Baca file cropped face sesuai slot
     final imageData = croppedFace.readAsBytesSync();
     final imgDecoded = img.decodeImage(imageData);
-    final imgResized = img.copyResize(imgDecoded!, width: 160, height: 160);
+    final imgResized = img.copyResize(imgDecoded!, width: 112, height: 112);
 
     final imageMatrix = List.generate(
       imgResized.height,
@@ -188,9 +194,38 @@ class _MyHomePageState extends State<MyHomePage> with TickerProviderStateMixin {
 
   List<List<Object>> _runInference(List<List<List<num>>> imageMatrix) {
     final input = [imageMatrix];
-    final output = List.filled(1, List.filled(512, 0.0));
+    final output = List.filled(1, List.filled(128, 0.0));
     _interpreterFaceNet512!.run(input, output);
     return output;
+  }
+
+  Future<File?> saveCroppedFace(File? croppedFace) async {
+    if (croppedFace == null) return null;
+
+    final dir = await getApplicationDocumentsDirectory();
+    final path =
+        '${dir.path}/cropped_face_${DateTime.now().millisecondsSinceEpoch}.png';
+
+    final savedFile = await croppedFace.copy(path);
+
+    print("PATH :::" + path);
+
+    return savedFile;
+  }
+
+  Future<void> saveToGallery(File? croppedFace) async {
+    if (croppedFace == null) return;
+
+    final bytes = await croppedFace.readAsBytes();
+
+    final result = await ImageGallerySaver.saveImage(
+      bytes,
+      quality: 100,
+      name: "face_${DateTime.now().millisecondsSinceEpoch}",
+    );
+
+    print("PATH :::" + result.toString());
+    log("PATH :: ${result.toString()}");
   }
 
   // Hanya ambil gambar + crop wajah. Predict dipanggil terpisah via tombol.
@@ -224,6 +259,10 @@ class _MyHomePageState extends State<MyHomePage> with TickerProviderStateMixin {
     if (cropFaces.$1.isNotEmpty) {
       croppedFace = cropFaces.$1.first;
     }
+
+    await saveCroppedFace(croppedFace);
+
+    await saveToGallery(croppedFace);
 
     setState(() {
       if (isFirst) {
@@ -267,7 +306,8 @@ class _MyHomePageState extends State<MyHomePage> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final bool bothEmbedded = embeddedImage.isNotEmpty && embeddedImage2.isNotEmpty;
+    final bool bothEmbedded =
+        embeddedImage.isNotEmpty && embeddedImage2.isNotEmpty;
     final bool hasResult = bothEmbedded && resultSum > 0;
 
     return Scaffold(
@@ -463,7 +503,8 @@ class _MyHomePageState extends State<MyHomePage> with TickerProviderStateMixin {
                           // Hasil compare sudah otomatis dihitung di predictImage
                           // Tombol ini hanya trigger ulang jika user ingin re-compare
                           setState(() {
-                            resultSum = cosineDistance512(embeddedImage, embeddedImage2);
+                            resultSum = cosineDistance512(
+                                embeddedImage, embeddedImage2);
                             similarity = resultSum < 0.3;
                             _resultController.forward(from: 0);
                           });
@@ -788,8 +829,8 @@ class _FaceCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.black.withOpacity(0.5),
                         shape: BoxShape.circle,
-                        border: Border.all(
-                            color: Colors.white.withOpacity(0.2)),
+                        border:
+                            Border.all(color: Colors.white.withOpacity(0.2)),
                       ),
                       child: const Icon(
                         Icons.camera_alt_rounded,
@@ -911,8 +952,8 @@ class _CroppedFacePreview extends StatelessWidget {
                   bottom: 6,
                   right: 6,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 7, vertical: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                     decoration: BoxDecoration(
                       color: const Color(0xFF00E676),
                       borderRadius: BorderRadius.circular(8),
@@ -952,8 +993,9 @@ class _ResultCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final color =
         similarity ? const Color(0xFF00E676) : const Color(0xFFFF5252);
-    final bgColor =
-        similarity ? const Color(0xFF00E676).withOpacity(0.08) : const Color(0xFFFF5252).withOpacity(0.08);
+    final bgColor = similarity
+        ? const Color(0xFF00E676).withOpacity(0.08)
+        : const Color(0xFFFF5252).withOpacity(0.08);
 
     return Container(
       padding: const EdgeInsets.all(24),
@@ -976,9 +1018,7 @@ class _ResultCard extends StatelessWidget {
                   border: Border.all(color: color.withOpacity(0.4)),
                 ),
                 child: Icon(
-                  similarity
-                      ? Icons.verified_rounded
-                      : Icons.cancel_rounded,
+                  similarity ? Icons.verified_rounded : Icons.cancel_rounded,
                   color: color,
                   size: 28,
                 ),

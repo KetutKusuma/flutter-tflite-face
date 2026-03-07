@@ -45,15 +45,15 @@ double cosineSimilarity(List<double> v1, List<double> v2) {
 }
 
 double cosineDistance512(List<double> a, List<double> b) {
-  if (a.length != 512 || b.length != 512) {
-    throw ArgumentError("FaceNet512 embeddings must be length 512");
-  }
+  // if (a.length != 512 || b.length != 512) {
+  //   throw ArgumentError("FaceNet512 embeddings must be length 512");
+  // }
 
   double dot = 0.0;
   double normA = 0.0;
   double normB = 0.0;
 
-  for (int i = 0; i < 512; i++) {
+  for (int i = 0; i < 128; i++) {
     final ai = a[i];
     final bi = b[i];
 
