@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:coba_tf/face_detector_service.dart';
+import 'package:coba_tf/face_detector/service/face_detector_service.dart';
 import 'package:coba_tf/repository.dart';
 import 'package:coba_tf/responses/find_face_response.dart';
 import 'package:flutter/material.dart';

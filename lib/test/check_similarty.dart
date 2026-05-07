@@ -53,7 +53,7 @@ double cosineDistance512(List<double> a, List<double> b) {
   double normA = 0.0;
   double normB = 0.0;
 
-  for (int i = 0; i < 128; i++) {
+  for (int i = 0; i < a.length; i++) {
     final ai = a[i];
     final bi = b[i];
 
